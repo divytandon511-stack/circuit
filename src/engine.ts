@@ -127,6 +127,7 @@ export function validate(p: Project, run = true) {
   if (
     !p ||
     typeof p.name !== "string" ||
+    p.name.length > 100 ||
     !Array.isArray(p.nodes) ||
     !Array.isArray(p.edges) ||
     !valid(p.nodes.length, 1, 32) ||
@@ -148,6 +149,7 @@ export function validate(p: Project, run = true) {
       ids.has(id) ||
       !kinds.includes(d.kind) ||
       typeof d.name !== "string" ||
+      d.name.length > 64 ||
       typeof d.offline !== "boolean" ||
       !["Round robin", "Least busy", "Random"].includes(d.policy) ||
       !valid(d.ms, d.kind === "Traffic" ? 0 : 1, 1000) ||
@@ -177,6 +179,7 @@ export function validate(p: Project, run = true) {
       e.target === root ||
       links.has(e.id) ||
       typeof e.id !== "string" ||
+      !/^[\w:>-]{1,150}$/.test(e.id) ||
       out.get(e.source)!.includes(e.target)
     )
       throw Error("Invalid or duplicate connection.");
@@ -530,7 +533,7 @@ export function simulate(p: Project) {
     e.execute();
   }
   const pct = (a: number[], v: number) =>
-    Math.round((a[Math.ceil(a.length * v) - 1] || 0) * 10) / 10;
+    a.length ? Math.round(a[Math.ceil(a.length * v) - 1] * 10) / 10 : null;
   times.sort((a, b) => a - b);
   return {
     traces,

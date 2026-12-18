@@ -757,3 +757,27 @@ button:focus-visible {
     display: block !important;
   }
 }
+.connections {
+  margin-top: 9px;
+  padding: 9px 0;
+}
+.connections button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+@media (max-width: 540px) {
+  header .project {
+    max-width: 21vw;
+  }
+  header .primary {
+    padding: 8px 5px;
+  }
+  header button[title="Undo"] {
+    display: none;
+  }
+}

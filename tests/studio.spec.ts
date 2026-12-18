@@ -98,3 +98,66 @@ test("landing demo, guided labs and trace viewer", async ({ page }) => {
     await page.evaluate(() => localStorage.getItem("circuit-v1")),
   ).toBeNull();
 });
+test("share round trip isolates edits and invalid links", async ({ page }) => {
+  await page.goto("/#studio");
+  await page.locator(".block").filter({ hasText: "Gateway" }).click();
+  await page.getByText("Take offline").click();
+  await page.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(page.locator("article")).toContainText("P50 N/A");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  const link = page.getByLabel("Architecture link");
+  await expect(link).toBeVisible();
+  const url = await link.inputValue();
+  await page.goto(url);
+  await expect(page.locator(".block.down")).toHaveCount(1);
+  await page.locator(".block.down").click();
+  await page.getByText("Bring online").click();
+  await expect(page.locator(".block.down")).toHaveCount(0);
+  await page.goto("/#v1=bad");
+  await expect(page.getByText("Link unavailable")).toBeVisible();
+  await page.goto("/#studio");
+  await expect(page.locator(".block.down")).toHaveCount(1);
+});
+test("corrupt workspace recovery and malformed import", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("circuit-v1", "{broken"));
+  await page.goto("/#studio");
+  await expect(page.locator(".block")).toHaveCount(6);
+  await page.locator(".project").click();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "bad.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"nodes":[]}'),
+    });
+  await expect(
+    page.getByRole("status").filter({ hasText: "Unsupported" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".block")).toHaveCount(6);
+});
+test("keyboard links, focus return and responsive layouts", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  const share = page.getByRole("button", { name: "Share", exact: true });
+  await share.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Close dialog")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(share).toBeFocused();
+  await page.locator(".connections summary").focus();
+  await page.keyboard.press("Enter");
+  await page.getByText("Unlink Gateway").click();
+  await page.getByLabel("Link to").selectOption({ label: "Gateway" });
+  await expect(page.locator("header .primary")).toBeEnabled();
+  for (const width of [390, 768, 1024]) {
+    await page.setViewportSize({ width, height: 840 });
+    await expect(page.locator("header .primary")).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});

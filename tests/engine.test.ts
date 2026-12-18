@@ -155,3 +155,34 @@ test("sampled traces are ordered and follow active routes", () => {
   }
   assert.ok(r.routesBySecond["13"].every((v) => v === 0));
 });
+import { encode, decode } from "../src/share.ts";
+test("total outage has no latency observations or percentiles", () => {
+  const p = template();
+  for (const n of p.nodes.slice(1)) n.data.offline = true;
+  const r = simulate(p);
+  assert.deepEqual([r.p50, r.p95, r.p99], [null, null, null]);
+  assert.ok(r.series.every((s) => s[1] === null));
+  assert.equal(r.rejected, r.offered);
+});
+test("compressed share round trip, unicode and malformed inputs", async () => {
+  const p = template();
+  p.name = "Latency · 東京";
+  assert.deepEqual(simulate(await decode(await encode(p))), simulate(p));
+  await assert.rejects(decode("broken"));
+  await assert.rejects(decode("X".repeat(8000)));
+  p.nodes[2].data.workers = -5;
+  await assert.rejects(encode(p));
+});
+test("limits and simultaneous failures", () => {
+  const p = template();
+  p.rate = 2000;
+  p.seconds = 120;
+  p.nodes[2].data.fail = 1;
+  p.nodes[3].data.fail = 1;
+  validate(p);
+  const r = simulate(p);
+  assert.equal(r.offered, r.completed + r.rejected);
+  assert.ok(r.rejected > 200000);
+  p.seconds++;
+  assert.throws(() => validate(p));
+});

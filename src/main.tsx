@@ -1,3 +1,6 @@
+import { Share, Shared } from "./Shared";
+import { clean } from "./share";
+import { Share2 } from "lucide-react";
 import { Landing, Mission, Debugger } from "./Experience";
 import { labProject, labs } from "./labs";
 import { Route, Trophy } from "lucide-react";
@@ -85,14 +88,13 @@ const colors = {
   Delay: "#ccd4ed",
 };
 const uid = () => crypto.randomUUID();
-const fmt = (v: number) =>
-  v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+const fmt = (v: number | null) =>
+  v === null ? "N/A" : v.toLocaleString("en-US", { maximumFractionDigits: 1 });
 const key = "circuit-v1";
 function load() {
   try {
     const p = JSON.parse(localStorage.getItem(key) || "null");
-    validate(p, false);
-    return p as Project;
+    return clean(p);
   } catch {
     return template();
   }
@@ -143,13 +145,41 @@ function Block({
   );
 }
 const types = { block: Block };
-function Spark({ vals, color }: { vals: number[]; color: string }) {
-  const max = Math.max(...vals, 1),
+function Spark({ vals, color }: { vals: (number | null)[]; color: string }) {
+  if (vals.includes(null)) {
+    const max = Math.max(1, ...vals.map((x) => x ?? 0));
+    return (
+      <svg
+        className="spark"
+        viewBox="0 0 300 46"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d={vals
+            .map((x, i) =>
+              x === null
+                ? ""
+                : (vals[i - 1] == null ? "M" : "L") +
+                  (i * 300) / Math.max(1, vals.length - 1) +
+                  " " +
+                  (43 - (39 * x) / max),
+            )
+            .join(" ")}
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  }
+  const max = Math.max(...vals.map((x) => x ?? 0), 1),
     pts = vals
       .map((v, i) =>
-        [(i * 300) / Math.max(1, vals.length - 1), 43 - (39 * v) / max].join(
-          ",",
-        ),
+        [
+          (i * 300) / Math.max(1, vals.length - 1),
+          43 - (39 * (v ?? 0)) / max,
+        ].join(","),
       )
       .join(" ");
   return (
@@ -225,8 +255,11 @@ function metrics(r: Result, p: Project) {
     Math.max(...Object.values(r.stats).map((s) => s.peak)),
   ];
 }
-function Studio({ lab = -1 }: { lab?: number }) {
-  const [p, set] = useState(() => (lab >= 0 ? labProject(lab) : load())),
+function Studio({ lab = -1, shared }: { lab?: number; shared?: Project }) {
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const [p, set] = useState(
+      () => shared ?? (lab >= 0 ? labProject(lab) : load()),
+    ),
     [sel, select] = useState<string>(labs[lab]?.node ?? "0"),
     [edge, choose] = useState(""),
     [dialog, show] = useState(""),
@@ -241,8 +274,7 @@ function Studio({ lab = -1 }: { lab?: number }) {
   const [library, store] = useState<Project[]>(() => {
     try {
       const list = JSON.parse(localStorage.getItem("circuit-library") || "[]");
-      list.forEach((item: Project) => validate(item, false));
-      return list;
+      return list.map(clean);
     } catch {
       return [];
     }
@@ -337,7 +369,7 @@ function Studio({ lab = -1 }: { lab?: number }) {
   }, [notice]);
   useEffect(() => {
     try {
-      if (lab < 0) localStorage.setItem(key, JSON.stringify(p));
+      if (lab < 0 && !shared) localStorage.setItem(key, JSON.stringify(p));
       mark(true);
     } catch {
       mark(false);
@@ -410,6 +442,14 @@ function Studio({ lab = -1 }: { lab?: number }) {
     return () => window.removeEventListener("keydown", keydown);
   });
 
+  useEffect(() => {
+    if (!dialog) {
+      previousFocus.current?.focus({ preventScroll: true });
+      return;
+    }
+    previousFocus.current = document.activeElement as HTMLElement;
+    document.querySelector<HTMLElement>('[aria-label="Close dialog"]')?.focus();
+  }, [dialog]);
   const stats = result?.stats[sel],
     values = result ? metrics(result, p) : [],
     labels = ["Throughput", "P95 latency", "Rejections", "Peak queue"],
@@ -442,7 +482,12 @@ function Studio({ lab = -1 }: { lab?: number }) {
         <small className="saved">
           {saved ? (
             <>
-              <Check /> {lab >= 0 ? "Practice mode" : "Saved locally"}
+              <Check />{" "}
+              {shared
+                ? "Shared copy"
+                : lab >= 0
+                  ? "Practice mode"
+                  : "Saved locally"}
             </>
           ) : (
             "Storage unavailable"
@@ -466,6 +511,13 @@ function Studio({ lab = -1 }: { lab?: number }) {
         <a className="lablink" title="Challenges" href="#labs">
           <Trophy size={17} />
         </a>
+        <button
+          aria-label="Share"
+          title="Share architecture"
+          onClick={() => show("Share architecture")}
+        >
+          <Share2 />
+        </button>
         <button title="Guide" onClick={() => show("Guide")}>
           <BookOpen />
         </button>
@@ -597,7 +649,15 @@ function Studio({ lab = -1 }: { lab?: number }) {
                   : result
                     ? "Simulation ready"
                     : "Editor"}{" "}
-              <em /> {p.nodes.length} nodes
+              <em /> {p.nodes.length} nodes{" "}
+              {shared && (
+                <a
+                  style={{ pointerEvents: "auto", color: "var(--mint)" }}
+                  href="#studio"
+                >
+                  Shared copy · exit ↗
+                </a>
+              )}
             </div>
             <div className="tools">
               <button
@@ -653,7 +713,12 @@ function Studio({ lab = -1 }: { lab?: number }) {
         <aside className="inspector">
           <h3>
             <SlidersHorizontal /> Inspector <div className="spacer" />
-            <button title="Workload settings" onClick={() => pick("0")}>
+            <button
+              title="Workload settings"
+              onClick={() =>
+                pick(p.nodes.find((n) => n.data.kind === "Traffic")!.id)
+              }
+            >
               <Settings2 />
             </button>
           </h3>
@@ -668,6 +733,77 @@ function Studio({ lab = -1 }: { lab?: number }) {
               }}
             />
           )}
+          <details className="connections">
+            <summary>Components & links</summary>
+            <label>
+              Select
+              <select
+                aria-label="Select component"
+                value={sel}
+                onChange={(e) => pick(e.target.value)}
+              >
+                <option value="">Choose</option>
+                {p.nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.data.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {active && (
+              <>
+                <label>
+                  Link to
+                  <select
+                    aria-label="Link to"
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value)
+                        change({
+                          ...p,
+                          edges: [
+                            ...p.edges,
+                            { id: uid(), source: sel, target: e.target.value },
+                          ],
+                        });
+                    }}
+                  >
+                    <option value="">Choose</option>
+                    {p.nodes
+                      .filter(
+                        (n) =>
+                          n.id !== sel &&
+                          n.data.kind !== "Traffic" &&
+                          !p.edges.some(
+                            (e) => e.source === sel && e.target === n.id,
+                          ),
+                      )
+                      .map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.data.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {p.edges
+                  .filter((e) => e.source === sel)
+                  .map((link) => (
+                    <button
+                      key={link.id}
+                      onClick={() =>
+                        change({
+                          ...p,
+                          edges: p.edges.filter((e) => e.id !== link.id),
+                        })
+                      }
+                    >
+                      <X /> Unlink{" "}
+                      {p.nodes.find((n) => n.id === link.target)?.data.name}
+                    </button>
+                  ))}
+              </>
+            )}
+          </details>
           {edge ? (
             <button onClick={remove}>
               <Trash2 /> Remove link
@@ -946,17 +1082,37 @@ function Studio({ lab = -1 }: { lab?: number }) {
         <div className="veil" onClick={() => show("")}>
           <article
             role="dialog"
+            aria-modal="true"
+            onKeyDown={(e) => {
+              if (e.key !== "Tab") return;
+              const focusable = Array.from(
+                e.currentTarget.querySelectorAll<HTMLElement>(
+                  "a[href],button:not(:disabled),input:not([hidden]),select,summary",
+                ),
+              );
+              const a = focusable[0],
+                b = focusable.at(-1);
+              if (e.shiftKey && document.activeElement === a) {
+                e.preventDefault();
+                b?.focus();
+              } else if (!e.shiftKey && document.activeElement === b) {
+                e.preventDefault();
+                a.focus();
+              }
+            }}
             aria-label={dialog}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="row">
               <h2>{dialog}</h2>
               <div className="spacer" />
-              <button onClick={() => show("")}>
+              <button aria-label="Close dialog" onClick={() => show("")}>
                 <X />
               </button>
             </div>
-            {dialog === "Request traces" && result ? (
+            {dialog === "Share architecture" ? (
+              <Share p={p} />
+            ) : dialog === "Request traces" && result ? (
               <Debugger r={result} />
             ) : dialog === "Projects" ? (
               <>
@@ -1030,7 +1186,7 @@ function Studio({ lab = -1 }: { lab?: number }) {
                     try {
                       const f = e.target.files![0];
                       if (f.size > 150000) throw Error();
-                      const data = JSON.parse(await f.text());
+                      const data = clean(JSON.parse(await f.text()));
                       validate(data, false);
                       change(data, true);
                       pick("");
@@ -1101,8 +1257,8 @@ function Studio({ lab = -1 }: { lab?: number }) {
                     )}
                   <p>
                     {fmt(result.completed)} completed of {fmt(result.offered)} ·{" "}
-                    {fmt(result.timeouts)} timed out. P50 {result.p50} ms · P99{" "}
-                    {result.p99} ms
+                    {fmt(result.timeouts)} timed out. P50 {fmt(result.p50)} ·
+                    P99 {fmt(result.p99)} (ms)
                   </p>
                   <table>
                     <thead>
@@ -1185,6 +1341,18 @@ function App() {
     else window.scrollTo(0, 0);
   }, [page]);
   const lab = /^#lab[012]$/.test(page) ? Number(page.slice(-1)) : -1;
+  if (page.startsWith("#v1="))
+    return (
+      <Shared
+        key={page}
+        token={page.slice(4)}
+        render={(shared) => (
+          <ReactFlowProvider>
+            <Studio shared={shared} />
+          </ReactFlowProvider>
+        )}
+      />
+    );
   return page === "#studio" || lab >= 0 ? (
     <ReactFlowProvider key={page}>
       <Studio lab={lab} />

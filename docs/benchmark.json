@@ -1,0 +1,81 @@
+{
+  "cpu": "Apple M4",
+  "chrome": "159.0.8154.108",
+  "results": [
+    {
+      "requests": 10000,
+      "nodes": 6,
+      "times": [
+        17,
+        13,
+        13,
+        13,
+        13
+      ],
+      "median": 13,
+      "frames": 4,
+      "maxFrameGap": 17,
+      "pageHeapMiB": 23
+    },
+    {
+      "requests": 50000,
+      "nodes": 6,
+      "times": [
+        71,
+        68,
+        69,
+        65,
+        65
+      ],
+      "median": 68,
+      "frames": 20,
+      "maxFrameGap": 17,
+      "pageHeapMiB": 24
+    },
+    {
+      "requests": 100000,
+      "nodes": 6,
+      "times": [
+        142,
+        135,
+        133,
+        132,
+        126
+      ],
+      "median": 133,
+      "frames": 40,
+      "maxFrameGap": 17,
+      "pageHeapMiB": 28
+    },
+    {
+      "requests": 200000,
+      "nodes": 6,
+      "times": [
+        287,
+        272,
+        268,
+        267,
+        265
+      ],
+      "median": 268,
+      "frames": 82,
+      "maxFrameGap": 17,
+      "pageHeapMiB": 23
+    },
+    {
+      "requests": 10000,
+      "nodes": 32,
+      "times": [
+        46,
+        42,
+        42,
+        41,
+        41
+      ],
+      "median": 42,
+      "frames": 13,
+      "maxFrameGap": 17,
+      "pageHeapMiB": 24
+    }
+  ]
+}

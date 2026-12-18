@@ -53,7 +53,9 @@ export function grade(i: number, p: Project, r: Result) {
     });
   if (value > l.max || normalize(p) !== normalize(target))
     return "Reset the lab and change only " + l.field + " within the budget.";
-  return r.rejected === 0 && r.p95 < 100
+  return r.rejected === 0 && r.p95 !== null && r.p95 < 100
     ? "Solved"
-    : r.rejected + " rejected · p95 " + r.p95 + " ms";
+    : r.rejected +
+        " rejected · p95 " +
+        (r.p95 === null ? "N/A" : r.p95 + " ms");
 }
