@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.local/
+Circuit.html
+Preview.png
+.DS_Store
+.env*
+test-results/
+Circuit Studio.html
