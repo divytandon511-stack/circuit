@@ -359,8 +359,8 @@ i.bad {
   padding-top: 10px;
 }
 .block .react-flow__handle {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
   border: 2px solid var(--accent);
   background: #18232d;
 }

@@ -44,12 +44,23 @@ test("connect nodes and delete link", async ({ page }) => {
   await page.locator(".project").click();
   await page.getByText("Blank canvas").click();
   await page.locator(".library button").filter({ hasText: "Database" }).click();
-  await page.waitForTimeout(600);
-  const start = await page.locator(".source").first().boundingBox();
-  const end = await page.locator(".target").first().boundingBox();
-  await page.mouse.move(start!.x + 3, start!.y + 3);
+  const source = page.locator(".react-flow__handle.source").first();
+  const target = page.locator(".react-flow__handle.target").first();
+  await expect(target).toBeVisible();
+  await page.waitForFunction(async () => {
+    const element = document.querySelector(
+      ".react-flow__viewport",
+    ) as HTMLElement;
+    const transform = element.style.transform;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return transform === element.style.transform;
+  });
+  await source.hover();
   await page.mouse.down();
-  await page.mouse.move(end!.x + 3, end!.y + 3, { steps: 15 });
+  const end = await target.boundingBox();
+  await page.mouse.move(end!.x + end!.width / 2, end!.y + end!.height / 2, {
+    steps: 24,
+  });
   await page.mouse.up();
   await expect(page.locator(".react-flow__edge")).toHaveCount(1);
   await page
@@ -125,13 +136,11 @@ test("corrupt workspace recovery and malformed import", async ({ page }) => {
   await page.goto("/#studio");
   await expect(page.locator(".block")).toHaveCount(6);
   await page.locator(".project").click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"nodes":[]}'),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"nodes":[]}'),
+  });
   await expect(
     page.getByRole("status").filter({ hasText: "Unsupported" }),
   ).toBeVisible();
