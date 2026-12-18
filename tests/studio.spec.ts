@@ -111,6 +111,7 @@ test("landing demo, guided labs and trace viewer", async ({ page }) => {
 });
 test("share round trip isolates edits and invalid links", async ({ page }) => {
   await page.goto("/#studio");
+  await expect(page.locator("header .primary")).toBeEnabled();
   await page.locator(".block").filter({ hasText: "Gateway" }).click();
   await page.getByText("Take offline").click();
   await page.getByRole("button", { name: "Report", exact: true }).click();
