@@ -132,6 +132,7 @@ test("share round trip isolates edits and invalid links", async ({ page }) => {
 });
 test("corrupt workspace recovery and malformed import", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator(".launch")).toBeVisible();
   await page.evaluate(() => localStorage.setItem("circuit-v1", "{broken"));
   await page.goto("/#studio");
   await expect(page.locator(".block")).toHaveCount(6);

@@ -1334,6 +1334,7 @@ function App() {
   useEffect(() => {
     const f = () => go(location.hash);
     addEventListener("hashchange", f);
+    f();
     return () => removeEventListener("hashchange", f);
   }, []);
   useEffect(() => {

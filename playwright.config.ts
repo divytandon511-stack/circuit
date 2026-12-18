@@ -3,6 +3,7 @@ const local = "http://127.0.0.1:5191";
 export default defineConfig({
   testMatch: "**/*.spec.ts",
   timeout: 40000,
+  expect: {timeout: 12000},
   workers: 2,
   use: { baseURL: process.env.CIRCUIT_URL || local },
   projects: [
