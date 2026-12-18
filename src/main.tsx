@@ -1,3 +1,6 @@
+import { Landing, Mission, Debugger } from "./Experience";
+import { labProject, labs } from "./labs";
+import { Route, Trophy } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -125,10 +128,14 @@ function Block({
           : d.kind === "Traffic"
             ? fmt(d.rate) + " req/s"
             : d.kind === "Cache"
-              ? d.hit + "% hit rate"
-              : d.kind === "Balancer"
-                ? d.policy
-                : d.workers + " × " + d.ms + " ms"}
+              ? d.capacity
+                ? "LRU · " + d.capacity
+                : d.hit + "% hit rate"
+              : d.kind === "Database" && d.replicas
+                ? d.replicas + " replicas"
+                : d.kind === "Balancer"
+                  ? d.policy
+                  : d.workers + " × " + d.ms + " ms"}
         {d.seen !== undefined && <span>{fmt(d.seen)}/s</span>}
       </div>
       <Handle type="source" position={Position.Right} />
@@ -218,9 +225,9 @@ function metrics(r: Result, p: Project) {
     Math.max(...Object.values(r.stats).map((s) => s.peak)),
   ];
 }
-function Studio() {
-  const [p, set] = useState(load),
-    [sel, select] = useState("0"),
+function Studio({ lab = -1 }: { lab?: number }) {
+  const [p, set] = useState(() => (lab >= 0 ? labProject(lab) : load())),
+    [sel, select] = useState<string>(labs[lab]?.node ?? "0"),
     [edge, choose] = useState(""),
     [dialog, show] = useState(""),
     [notice, say] = useState(""),
@@ -330,7 +337,7 @@ function Studio() {
   }, [notice]);
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(p));
+      if (lab < 0) localStorage.setItem(key, JSON.stringify(p));
       mark(true);
     } catch {
       mark(false);
@@ -416,7 +423,7 @@ function Studio() {
   return (
     <div className={"app " + (playing ? "running" : "")}>
       <header>
-        <div className="logo">
+        <a href="#home" className="logo" aria-label="Circuit home">
           <svg width="31" height="31" viewBox="0 0 32 32">
             <path
               d="M26 9L16 3 4 10v13l12 7 10-6M25 15l-9-5-6 4v6l6 3 9-5"
@@ -427,7 +434,7 @@ function Studio() {
             />
           </svg>
           Circuit
-        </div>
+        </a>
         <button className="project" onClick={() => show("Projects")}>
           {p.name}
           <ChevronDown />
@@ -435,7 +442,7 @@ function Studio() {
         <small className="saved">
           {saved ? (
             <>
-              <Check /> Saved locally
+              <Check /> {lab >= 0 ? "Practice mode" : "Saved locally"}
             </>
           ) : (
             "Storage unavailable"
@@ -456,6 +463,9 @@ function Studio() {
         >
           <Redo2 />
         </button>
+        <a className="lablink" title="Challenges" href="#labs">
+          <Trophy size={17} />
+        </a>
         <button title="Guide" onClick={() => show("Guide")}>
           <BookOpen />
         </button>
@@ -532,13 +542,13 @@ function Studio() {
               edges={p.edges.map((e) => ({
                 ...e,
                 selected: e.id === edge,
-                animated:
-                  playing &&
-                  !!result?.stats[e.target]?.visits[at] &&
-                  !!result?.stats[e.source]?.visits[at],
+                animated: playing && !!result?.routesBySecond[e.id]?.[at],
                 style: {
                   stroke: e.id === edge ? "#fafafa" : "#53cbb5",
-                  strokeWidth: 2,
+                  strokeWidth:
+                    playing && result?.routesBySecond[e.id]?.[at] ? 3 : 2,
+                  opacity:
+                    reading && !result?.routesBySecond[e.id]?.[at] ? 0.25 : 1,
                 },
               }))}
               fitView
@@ -647,6 +657,17 @@ function Studio() {
               <Settings2 />
             </button>
           </h3>
+          {lab >= 0 && (
+            <Mission
+              i={lab}
+              p={p}
+              r={result}
+              reset={() => {
+                change(labProject(lab), true);
+                pick(labs[lab].node);
+              }}
+            />
+          )}
           {edge ? (
             <button onClick={remove}>
               <Trash2 /> Remove link
@@ -700,6 +721,13 @@ function Studio() {
                     </select>
                   </label>
                   <Num
+                    name="Writes (%)"
+                    min={0}
+                    max={100}
+                    value={p.writes ?? 0}
+                    onChange={(writes) => change({ ...p, writes })}
+                  />
+                  <Num
                     name="Duration (s)"
                     max={120}
                     value={p.seconds}
@@ -745,13 +773,61 @@ function Studio() {
                     onChange={(limit) => patch({ limit })}
                   />
                   {d.kind === "Cache" && (
-                    <Num
-                      name="Hit rate (%)"
-                      min={0}
-                      max={100}
-                      value={d.hit}
-                      onChange={(hit) => patch({ hit })}
-                    />
+                    <>
+                      <Num
+                        name="LRU entries"
+                        min={0}
+                        max={512}
+                        value={d.capacity ?? 0}
+                        onChange={(capacity) => patch({ capacity })}
+                      />
+                      {d.capacity ? (
+                        <Num
+                          name="TTL (ms)"
+                          max={60000}
+                          value={d.ttl ?? 5000}
+                          onChange={(ttl) => patch({ ttl })}
+                        />
+                      ) : (
+                        <Num
+                          name="Hit rate (%)"
+                          min={0}
+                          max={100}
+                          value={d.hit}
+                          onChange={(hit) => patch({ hit })}
+                        />
+                      )}
+                      <p>
+                        Zero entries uses a fixed hit probability. Set a
+                        capacity for key-based caching.
+                      </p>
+                    </>
+                  )}
+                  {d.kind === "Database" && (
+                    <>
+                      <Num
+                        name="Replicas"
+                        min={0}
+                        max={6}
+                        value={d.replicas ?? 0}
+                        onChange={(replicas) => patch({ replicas })}
+                      />
+                      {!!d.replicas && (
+                        <>
+                          <Num
+                            name="Lag (ms)"
+                            min={0}
+                            max={5000}
+                            value={d.lag ?? 0}
+                            onChange={(lag) => patch({ lag })}
+                          />
+                          <p>
+                            Reads rotate across replicas. Each has its own
+                            worker pool and queue. Writes use the primary.
+                          </p>
+                        </>
+                      )}
+                    </>
                   )}
                   <label>
                     Routing
@@ -815,6 +891,9 @@ function Studio() {
             <Activity /> {reading ? "Second " + (at + 1) : "Run overview"}
           </h3>
           <div className="spacer" />
+          <button disabled={!result} onClick={() => show("Request traces")}>
+            <Route /> Traces
+          </button>
           <button
             disabled={!result}
             onClick={() => {
@@ -877,7 +956,9 @@ function Studio() {
                 <X />
               </button>
             </div>
-            {dialog === "Projects" ? (
+            {dialog === "Request traces" && result ? (
+              <Debugger r={result} />
+            ) : dialog === "Projects" ? (
               <>
                 <input
                   aria-label="Project name"
@@ -1004,7 +1085,14 @@ function Studio() {
                   )}
                   {baseline &&
                     (
-                      ["rate", "seconds", "pattern", "seed", "timeout"] as const
+                      [
+                        "rate",
+                        "seconds",
+                        "pattern",
+                        "seed",
+                        "timeout",
+                        "writes",
+                      ] as const
                     ).some((k) => p[k] !== baseline.p[k]) && (
                       <p className="warn">
                         Workload settings differ. Match them for a controlled
@@ -1044,8 +1132,22 @@ function Studio() {
                         {n.data.name} · {fmt(s.seen)} visits · {s.peak} waiting
                         at peak · {fmt(s.rejected)} rejected
                         {n.data.kind === "Cache"
-                          ? " · " + s.hits + " hits"
-                          : ""}
+                          ? " · " +
+                            s.hits +
+                            " hits · " +
+                            s.evictions +
+                            " evictions · " +
+                            s.expired +
+                            " expired"
+                          : n.data.kind === "Database"
+                            ? " · " +
+                              s.writes +
+                              " writes · " +
+                              s.replicaReads +
+                              " replica reads · " +
+                              s.stale +
+                              " stale"
+                            : ""}
                       </p>
                     );
                   })}
@@ -1071,8 +1173,24 @@ function Studio() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <ReactFlowProvider>
-    <Studio />
-  </ReactFlowProvider>,
-);
+function App() {
+  const [page, go] = useState(location.hash);
+  useEffect(() => {
+    const f = () => go(location.hash);
+    addEventListener("hashchange", f);
+    return () => removeEventListener("hashchange", f);
+  }, []);
+  useEffect(() => {
+    if (page === "#labs") document.getElementById("courses")?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [page]);
+  const lab = /^#lab[012]$/.test(page) ? Number(page.slice(-1)) : -1;
+  return page === "#studio" || lab >= 0 ? (
+    <ReactFlowProvider key={page}>
+      <Studio lab={lab} />
+    </ReactFlowProvider>
+  ) : (
+    <Landing />
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

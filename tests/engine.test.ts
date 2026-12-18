@@ -107,3 +107,51 @@ test("infrastructure changes preserve the per-second arrival trace", () => {
   const b = simulate(p);
   assert.deepEqual(a.stats["0"].visits, b.stats["0"].visits);
 });
+
+import { labs, labProject, grade } from "../src/labs.ts";
+test("each lab has a failing start, a passing fix and rejects changes to the workload", () => {
+  labs.forEach((l, i) => {
+    const p = labProject(i);
+    assert.match(grade(i, p, simulate(p)), /rejected/);
+    p.nodes.find((n) => n.id === l.node)!.data[l.field] = l.max;
+    assert.equal(grade(i, p, simulate(p)), "Solved");
+    p.rate = 1;
+    assert.match(grade(i, p, simulate(p)), /Reset/);
+  });
+});
+test("LRU misses fill on return, evict old keys and check expiry", () => {
+  const p = labProject(1);
+  const x = simulate(p).stats["4"];
+  assert.ok(x.evictions > 0 && x.hits > 0);
+  p.nodes[4].data.capacity = 256;
+  p.nodes[4].data.ttl = 1;
+  const y = simulate(p).stats["4"];
+  assert.ok(y.expired > 0);
+  p.writes = 100;
+  assert.equal(simulate(p).stats["4"].hits, 0);
+});
+test("replicas route reads separately and expose stale reads", () => {
+  const p = labProject(2);
+  p.nodes[5].data.replicas = 3;
+  const r = simulate(p),
+    db = r.stats["5"];
+  assert.equal(db.replicaReads + db.writes, r.offered);
+  assert.ok(db.stale > 0 && db.writes > 0);
+  assert.ok(r.traces.some((t) => t.status === "Stale"));
+  p.nodes[5].data.lag = 0;
+  assert.equal(simulate(p).stats["5"].stale, 0);
+});
+test("sampled traces are ordered and follow active routes", () => {
+  const r = simulate(labProject(0));
+  assert.ok(
+    r.traces.some((t) => t.steps.some((step) => step.event === "Queue full")),
+  );
+  for (const t of r.traces) {
+    assert.equal(t.steps.at(-1)?.event, t.status);
+    assert.deepEqual(
+      t.steps.map((s) => s.at),
+      t.steps.map((s) => s.at).sort((a, b) => a - b),
+    );
+  }
+  assert.ok(r.routesBySecond["13"].every((v) => v === 0));
+});

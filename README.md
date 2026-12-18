@@ -4,6 +4,20 @@ A browser-based lab for experimenting with queues, routing and infrastructure fa
 
 ![Circuit simulation studio displaying a catalog workload](docs/studio.png)
 
+## Guided labs
+
+![Interactive failure experiment](docs/home.png)
+
+Open the landing page to try an API failure, then choose **Challenges** for a fixed-workload exercise. Practice mode leaves the autosaved studio unchanged. Each exercise checks the original workload and topology, a resource budget, request failures and p95 latency.
+
+| Lab | Experiment |
+| --- | --- |
+| One server down | Recover from a failed API by sizing the surviving worker pool. |
+| Hot catalog | Tune a capacity-limited LRU cache to reduce primary traffic. |
+| Results day | Separate reads and writes, then inspect the freshness tradeoff. |
+
+**Traces** samples up to eight requests per arrival second. Filter by outcome or request ID to follow service, queue waits, cache decisions, replication delay and failures. Reports use all requests. Edge activity follows actual per-second routing counts during replay.
+
 ## Try a controlled failure
 
 1. Open the **Pathways · Catalog** template. This is an illustrative system with no connection to the deployed school app.
@@ -47,12 +61,13 @@ Edits start a fresh computation. Run replays the calculated time series. Scrub t
 React Flow supplies the graph editor. A dedicated Web Worker runs the TypeScript engine. A min-heap orders events by timestamp, event priority and insertion order. Service completions release capacity before routing and new arrivals tied at the same time. Workload generation uses a separate deterministic random stream so changing the graph preserves arrival times.
 
 - One source feeds an acyclic graph. Each request takes a single path with round robin, least busy or seeded random routing. Queue and balancer nodes skip destinations that are down.
-- Nodes use fixed service times, parallel workers and finite FIFO waiting rooms. Queue and delay nodes model bounded dispatch and transit stages. A cache hit ends the request. Hits use a configured probability.
+- Nodes use fixed service times, parallel workers and finite FIFO waiting rooms. Queue and delay nodes model bounded dispatch and transit stages. A cache hit ends the request. At zero capacity, hits use a configured probability. Positive capacity enables least-recently-used eviction, a fixed TTL and fill on successful downstream return. Reads draw from a skewed 256-key space. Writes bypass caches and primary commits invalidate that key across the model.
+- Each database can have up to six read pools. Reads rotate between replicas while writes remain on the primary. A replica returns a stale result if the latest key commit occurred within the configured lag. This models freshness with fixed delay, without copying real data. Stale reads count as completed responses and have a separate counter.
 - Outages stop new admissions to the affected node. Accepted work drains. Late responses count against the timeout budget while their underlying work continues.
 - Successful latency percentiles use nearest rank. Throughput divides successful requests by the generation window, including those completed during drain. Graphs group responses by arrival second. Component visit counters use local arrival time. Animated edges illustrate routing.
 - Limits are 32 nodes, 100 links, 120 seconds and 2,000 configured requests per second. Spike traffic can temporarily double the rate.
 
-These are educational estimates. Real capacity depends on measured service distributions, contention, network behavior and deployment details. This version does not implement key-based eviction, replication, real network load, shared editing or cloud accounts.
+These are educational estimates. Real capacity depends on measured service distributions, contention, network behavior and deployment details. This version does not implement production database protocols, real network load, shared editing or cloud accounts.
 
 ## Code map
 

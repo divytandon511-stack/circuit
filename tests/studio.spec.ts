@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test("configure, replay, compare, persist and export", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await expect(button("Run simulation")).toBeEnabled();
@@ -40,7 +40,7 @@ test("configure, replay, compare, persist and export", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test("connect nodes and delete link", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator(".project").click();
   await page.getByText("Blank canvas").click();
   await page.locator(".library button").filter({ hasText: "Database" }).click();
@@ -62,7 +62,7 @@ test("connect nodes and delete link", async ({ page }) => {
 test("snapshots restore a project after switching templates", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator(".project").click();
   await page.getByText("Save snapshot").click();
   await page.getByText("Blank canvas").click();
@@ -71,4 +71,30 @@ test("snapshots restore a project after switching templates", async ({
   await page.getByText(/Catalog · 6 nodes/).click();
   await expect(page.locator(".block")).toHaveCount(6);
   await expect(page.locator(".primary")).toBeEnabled();
+});
+test("landing demo, guided labs and trace viewer", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Take API 02 offline").click();
+  await expect(page.locator(".numbers")).toContainText("3,071");
+  await page.getByText("Restore API 02").click();
+  await expect(page.locator(".numbers")).toContainText("10,671");
+  for (const [i, k, v] of [
+    [0, "Workers", "4"],
+    [1, "LRU entries", "128"],
+    [2, "Replicas", "3"],
+  ] as const) {
+    await page.locator('a[href="#lab' + i + '"]').click();
+    await expect(page.locator(".mission")).toContainText("rejected");
+    const input = page.getByLabel(k, { exact: true });
+    await input.fill(v);
+    await input.press("Enter");
+    await expect(page.locator(".mission")).toContainText("Solved");
+    await page.getByRole("button", { name: "Traces" }).click();
+    await expect(page.locator(".paths section")).toContainText("arrival");
+    await page.keyboard.press("Escape");
+    await page.getByText("All challenges").click();
+  }
+  expect(
+    await page.evaluate(() => localStorage.getItem("circuit-v1")),
+  ).toBeNull();
 });

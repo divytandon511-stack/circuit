@@ -10,6 +10,10 @@ export const kinds = [
 ] as const;
 export type Kind = (typeof kinds)[number];
 export type Config = {
+  capacity?: number;
+  ttl?: number;
+  replicas?: number;
+  lag?: number;
   kind: Kind;
   name: string;
   ms: number;
@@ -35,6 +39,7 @@ export type Project = {
   seconds: number;
   pattern: string;
   seed: number;
+  writes?: number;
   timeout: number;
 };
 export function unit(
@@ -126,6 +131,7 @@ export function validate(p: Project, run = true) {
     !Array.isArray(p.edges) ||
     !valid(p.nodes.length, 1, 32) ||
     p.edges.length > 100 ||
+    !valid(p.writes ?? 0, 0, 100) ||
     !valid(p.rate, 1, 2000) ||
     !valid(p.seconds, 1, 120) ||
     !valid(p.seed, 0, 999999) ||
@@ -147,6 +153,10 @@ export function validate(p: Project, run = true) {
       !valid(d.ms, d.kind === "Traffic" ? 0 : 1, 1000) ||
       !valid(d.limit, 0, 5000) ||
       !valid(d.workers, 1, 128) ||
+      !valid(d.capacity ?? 0, 0, 512) ||
+      !valid(d.ttl ?? 5000, 1, 60000) ||
+      !valid(d.replicas ?? 0, 0, 6) ||
+      !valid(d.lag ?? 0, 0, 5000) ||
       !valid(d.hit, 0, 100) ||
       !valid(d.fail, 0, 120) ||
       !valid(d.recover, 0, 120) ||
@@ -245,6 +255,11 @@ function stats(seconds: number) {
     rejected: 0,
     peak: 0,
     hits: 0,
+    evictions: 0,
+    expired: 0,
+    replicaReads: 0,
+    stale: 0,
+    writes: 0,
     busy: 0,
   };
 }
@@ -271,13 +286,48 @@ export function simulate(p: Project) {
       times: [] as number[],
       peak: 0,
     }));
-  type Request = { born: number; bin: (typeof bins)[number] };
+  type Trace = {
+    id: number;
+    key: number;
+    write: boolean;
+    start: number;
+    status: string;
+    steps: { at: number; event: string }[];
+  };
+  const traces: Trace[] = [];
+  type Request = {
+    born: number;
+    bin: (typeof bins)[number];
+    key: number;
+    write: boolean;
+    trace?: Trace;
+    fills?: [string, number][];
+    stale?: boolean;
+  };
+  const log = (r: Request, event: string) =>
+    r.trace?.steps.push({
+      at: Math.round((clock - r.born) * 100) / 100,
+      event,
+    });
+  const pool = () => ({ running: 0, q: [] as Request[] });
+  const versions = new Map<number, number>();
+  const routesBySecond = Object.fromEntries(
+    p.edges.map((e) => [e.id, Array<number>(p.seconds).fill(0)]),
+  );
+  const links = new Map(p.edges.map((e) => [e.source + ">" + e.target, e.id]));
+  let keySeed = p.seed ^ 0x35a1f3;
+  const keyRandom = () =>
+    (keySeed = (1664525 * keySeed + 1013904223) >>> 0) / 4294967296;
   const machines = new Map(
     p.nodes.map((n) => [
       n.id,
       {
         d: n.data,
         s: stats(p.seconds),
+        cache: new Map<number, number>(),
+        committed: new Map<number, number>(),
+        followers: Array.from({ length: n.data.replicas ?? 0 }, pool),
+        readCursor: 0,
         q: [] as Request[],
         running: 0,
         turn: 0,
@@ -286,6 +336,28 @@ export function simulate(p: Project) {
   );
   function finish(r: Request, failed = false) {
     const latency = clock - r.born;
+    const status = failed
+      ? "Rejected"
+      : latency > p.timeout
+        ? "Timeout"
+        : r.stale
+          ? "Stale"
+          : "Completed";
+    if (r.trace) {
+      r.trace.status = status;
+      log(r, status);
+    }
+    if (!failed && !r.stale && !r.write)
+      for (const [id, v] of r.fills ?? []) {
+        if (v !== (versions.get(r.key) ?? 0)) continue;
+        const { cache, d, s } = machines.get(id)!;
+        cache.delete(r.key);
+        if (cache.size >= d.capacity!) {
+          cache.delete(cache.keys().next().value!);
+          s.evictions++;
+        }
+        cache.set(r.key, clock + (d.ttl ?? 5000));
+      }
     if (failed || latency > p.timeout) {
       rejected++;
       r.bin.lost++;
@@ -303,6 +375,7 @@ export function simulate(p: Project) {
       ? dest.filter((k) => !unavailable(machines.get(k)!.d, clock / 1000))
       : dest;
     if (!routes.length) {
+      log(r, m.d.name + " · no route available");
       m.s.rejected++;
       return finish(r, true);
     }
@@ -316,32 +389,79 @@ export function simulate(p: Project) {
         : m.d.policy === "Least busy"
           ? routes.reduce((a, b) => (cost(a) <= cost(b) ? a : b))
           : routes[m.turn++ % routes.length];
+    if (clock < p.seconds * 1000)
+      routesBySecond[links.get(id + ">" + key)!][Math.floor(clock / 1000)]++;
     arrive(key, r);
   }
   function arrive(id: string, r: Request) {
     const m = machines.get(id)!,
-      { d, s, q } = m;
+      { d, s } = m;
+    const replica =
+      d.kind === "Database" && !r.write && m.followers.length
+        ? m.readCursor++ % m.followers.length
+        : -1;
+    const lane = replica < 0 ? m : m.followers[replica],
+      q = lane.q;
+    const title = d.name + (replica < 0 ? "" : " · replica " + (replica + 1));
+    log(r, title + " · arrival");
     s.seen++;
     if (clock < p.seconds * 1000) s.visits[Math.floor(clock / 1000)]++;
     if (
       unavailable(d, clock / 1000) ||
-      (m.running >= d.workers && q.length >= d.limit)
+      (lane.running >= d.workers && q.length >= d.limit)
     ) {
+      log(r, unavailable(d, clock / 1000) ? "Offline" : "Queue full");
       s.rejected++;
       return finish(r, true);
     }
     function start(req: Request) {
-      m.running++;
+      log(req, title + " · service");
+      lane.running++;
       s.busy += d.ms;
       cal.add(
         clock + d.ms,
         () => {
-          m.running--;
+          lane.running--;
           if (q.length) start(q.shift()!);
           cal.add(
             clock,
             () => {
-              if (d.kind === "Cache" && rng() * 100 < d.hit) {
+              if (d.kind === "Database") {
+                if (req.write) {
+                  s.writes++;
+                  m.committed.set(req.key, clock);
+                  versions.set(req.key, (versions.get(req.key) ?? 0) + 1);
+                  machines.forEach((node) => node.cache.delete(req.key));
+                  log(req, "Primary commit · invalidated key");
+                } else if (replica >= 0) {
+                  s.replicaReads++;
+                  if (
+                    clock - (m.committed.get(req.key) ?? -Infinity) <
+                    (d.lag ?? 0)
+                  ) {
+                    s.stale++;
+                    req.stale = true;
+                    log(req, "Replica behind primary");
+                  }
+                }
+              }
+              let hit = false;
+              if (d.kind === "Cache" && !req.write) {
+                if (d.capacity) {
+                  const expiry = m.cache.get(req.key);
+                  if (expiry !== undefined) {
+                    m.cache.delete(req.key);
+                    if (expiry > clock) {
+                      m.cache.set(req.key, expiry);
+                      hit = true;
+                    } else s.expired++;
+                  }
+                  if (!hit)
+                    (req.fills ??= []).push([id, versions.get(req.key) ?? 0]);
+                } else hit = rng() * 100 < d.hit;
+                log(req, hit ? "Cache hit" : "Cache miss");
+              }
+              if (hit) {
                 s.hits++;
                 finish(req);
               } else forward(id, req);
@@ -352,8 +472,9 @@ export function simulate(p: Project) {
         0,
       );
     }
-    if (m.running < d.workers) start(r);
+    if (lane.running < d.workers) start(r);
     else {
+      log(r, title + " · queued");
       q.push(r);
       s.peak = Math.max(s.peak, q.length);
       r.bin.peak = Math.max(r.bin.peak, q.length);
@@ -383,7 +504,21 @@ export function simulate(p: Project) {
       const born = i * 1000 + (j * 1000) / bin.count;
       cal.add(born, () => {
         machines.get(root)!.s.seen++;
-        forward(root, { born, bin });
+        const key = Math.floor(256 * keyRandom() ** 3),
+          write = keyRandom() * 100 < (p.writes ?? 0);
+        const r: Request = { born, bin, key, write };
+        if (j % Math.ceil(bin.count / 8) === 0) {
+          r.trace = {
+            id: machines.get(root)!.s.seen,
+            key,
+            write,
+            start: born,
+            status: "",
+            steps: [],
+          };
+          traces.push(r.trace);
+        }
+        forward(root, r);
       });
     }
     if (i + 1 < p.seconds) cal.add((i + 1) * 1000, () => produce(i + 1));
@@ -398,6 +533,8 @@ export function simulate(p: Project) {
     Math.round((a[Math.ceil(a.length * v) - 1] || 0) * 10) / 10;
   times.sort((a, b) => a - b);
   return {
+    traces,
+    routesBySecond,
     offered,
     rejected,
     timeouts,
