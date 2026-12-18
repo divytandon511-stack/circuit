@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Arial,sans-serif"><title>Inside a browser tab</title><rect width="1200" height="800" fill="#101723" rx="25"/>
+<text x="40" y="54" fill="#73f5ce" font-weight="700" font-size="17">C I R C U I T     /     01    SYSTEM ARCHITECTURE</text>
+<text x="40" y="108" fill="#fafcff" font-weight="700" font-size="40">Inside a browser tab</text>
+<rect x="40" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="200" fill="#78ebce" font-weight="700" font-size="25">Studio</text>
+<text x="59" y="240" fill="#afc4da" font-weight="400" font-size="19">React Flow graph editor</text>
+<text x="59" y="270" fill="#afc4da" font-weight="400" font-size="19">Workload and failure controls</text>
+<rect x="435" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="200" fill="#78ebce" font-weight="700" font-size="25">Project validation</text>
+<text x="454" y="240" fill="#afc4da" font-weight="400" font-size="19">Size and numeric bounds</text>
+<text x="454" y="270" fill="#afc4da" font-weight="400" font-size="19">Cycle and connection checks</text>
+<rect x="830" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="200" fill="#78ebce" font-weight="700" font-size="25">Web Worker</text>
+<text x="849" y="240" fill="#afc4da" font-weight="400" font-size="19">Receives a project snapshot</text>
+<text x="849" y="270" fill="#afc4da" font-weight="400" font-size="19">Replaced after each edit</text>
+<rect x="40" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="396" fill="#acafff" font-weight="700" font-size="25">Playback</text>
+<text x="59" y="436" fill="#afc4da" font-weight="400" font-size="19">Timeline and live counters</text>
+<text x="59" y="466" fill="#afc4da" font-weight="400" font-size="19">Compare a pinned baseline</text>
+<rect x="435" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="396" fill="#acafff" font-weight="700" font-size="25">Run result</text>
+<text x="454" y="436" fill="#afc4da" font-weight="400" font-size="19">Latency, queues and routes</text>
+<text x="454" y="466" fill="#afc4da" font-weight="400" font-size="19">Sampled request traces</text>
+<rect x="830" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="396" fill="#acafff" font-weight="700" font-size="25">Simulation engine</text>
+<text x="849" y="436" fill="#afc4da" font-weight="400" font-size="19">Event heap and FIFO queues</text>
+<text x="849" y="466" fill="#afc4da" font-weight="400" font-size="19">Seeded traffic and cache keys</text>
+<rect x="40" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="592" fill="#89c2ff" font-weight="700" font-size="25">Local storage</text>
+<text x="59" y="632" fill="#afc4da" font-weight="400" font-size="19">Workspace and snapshots</text>
+<text x="59" y="662" fill="#afc4da" font-weight="400" font-size="19">Scoped to this browser</text>
+<rect x="435" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="592" fill="#89c2ff" font-weight="700" font-size="25">JSON files</text>
+<text x="454" y="632" fill="#afc4da" font-weight="400" font-size="19">Export projects or reports</text>
+<text x="454" y="662" fill="#afc4da" font-weight="400" font-size="19">Import validated designs</text>
+<rect x="830" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="592" fill="#89c2ff" font-weight="700" font-size="25">Share links</text>
+<text x="849" y="632" fill="#afc4da" font-weight="400" font-size="19">Compress project as gzip</text>
+<text x="849" y="662" fill="#afc4da" font-weight="400" font-size="19">Open an isolated copy</text>
+<path d="M370 231 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(432 231) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M765 231 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(827 231) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M995 302 l0 49" stroke="#6cccb8" stroke-width="3"/><path transform="translate(995 354) rotate(90)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M830 427 l-59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(768 427) rotate(180)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M435 427 l-59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(373 427) rotate(180)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<text x="40" y="755" fill="#afc4da" font-weight="400" font-size="20">Render serves static files. Project state and simulation work stay on the device.</text></svg>

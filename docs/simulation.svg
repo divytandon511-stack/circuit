@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Arial,sans-serif"><title>How one run unfolds</title><rect width="1200" height="800" fill="#101723" rx="25"/>
+<text x="40" y="54" fill="#73f5ce" font-weight="700" font-size="17">C I R C U I T     /     02    DISCRETE EVENTS</text>
+<text x="40" y="108" fill="#fafcff" font-weight="700" font-size="40">How one run unfolds</text>
+<rect x="40" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="200" fill="#78ebce" font-weight="700" font-size="25">01   Generate</text>
+<text x="59" y="240" fill="#afc4da" font-weight="400" font-size="19">Seeded arrivals by second</text>
+<text x="59" y="270" fill="#afc4da" font-weight="400" font-size="19">Choose read, write and key</text>
+<rect x="435" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="200" fill="#78ebce" font-weight="700" font-size="25">02   Schedule</text>
+<text x="454" y="240" fill="#afc4da" font-weight="400" font-size="19">Min-heap keyed by time,</text>
+<text x="454" y="270" fill="#afc4da" font-weight="400" font-size="19">priority and insertion order</text>
+<rect x="830" y="160" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="200" fill="#78ebce" font-weight="700" font-size="25">03   Advance time</text>
+<text x="849" y="240" fill="#afc4da" font-weight="400" font-size="19">Pop the earliest event</text>
+<text x="849" y="270" fill="#afc4da" font-weight="400" font-size="19">Release workers before arrivals</text>
+<rect x="40" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="396" fill="#acafff" font-weight="700" font-size="25">06   Process</text>
+<text x="59" y="436" fill="#afc4da" font-weight="400" font-size="19">Run immediately or wait FIFO</text>
+<text x="59" y="466" fill="#afc4da" font-weight="400" font-size="19">Schedule a completion event</text>
+<rect x="435" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="396" fill="#acafff" font-weight="700" font-size="25">05   Admit</text>
+<text x="454" y="436" fill="#afc4da" font-weight="400" font-size="19">Check outage and capacity</text>
+<text x="454" y="466" fill="#afc4da" font-weight="400" font-size="19">Reject when the queue is full</text>
+<rect x="830" y="356" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="396" fill="#acafff" font-weight="700" font-size="25">04   Route</text>
+<text x="849" y="436" fill="#afc4da" font-weight="400" font-size="19">Pick the next component</text>
+<text x="849" y="466" fill="#afc4da" font-weight="400" font-size="19">Skip unavailable pool members</text>
+<rect x="40" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="59" y="592" fill="#89c2ff" font-weight="700" font-size="25">07   Resolve</text>
+<text x="59" y="632" fill="#afc4da" font-weight="400" font-size="19">Hit or leaf ends the request</text>
+<text x="59" y="662" fill="#afc4da" font-weight="400" font-size="19">Otherwise route onward</text>
+<rect x="435" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="454" y="592" fill="#89c2ff" font-weight="700" font-size="25">08   Drain</text>
+<text x="454" y="632" fill="#afc4da" font-weight="400" font-size="19">Repeat until the heap empties</text>
+<text x="454" y="662" fill="#afc4da" font-weight="400" font-size="19">Count late replies as timeouts</text>
+<rect x="830" y="552" width="330" height="142" rx="18" fill="#192433" stroke="#36485e"/>
+<text x="849" y="592" fill="#89c2ff" font-weight="700" font-size="25">09   Measure</text>
+<text x="849" y="632" fill="#afc4da" font-weight="400" font-size="19">Sort successful latencies</text>
+<text x="849" y="662" fill="#afc4da" font-weight="400" font-size="19">Empty samples return null</text>
+<path d="M370 231 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(432 231) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M765 231 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(827 231) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M995 302 l0 49" stroke="#6cccb8" stroke-width="3"/><path transform="translate(995 354) rotate(90)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M830 427 l-59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(768 427) rotate(180)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M435 427 l-59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(373 427) rotate(180)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M205 498 l0 49" stroke="#6cccb8" stroke-width="3"/><path transform="translate(205 550) rotate(90)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M370 623 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(432 623) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<path d="M765 623 l59 0" stroke="#6cccb8" stroke-width="3"/><path transform="translate(827 623) rotate(0)" d="M0 0L-12 -7V7Z" fill="#6cccb8"/>
+<text x="40" y="755" fill="#afc4da" font-weight="400" font-size="20">Steps 02–07 repeat across requests. Animation speed never changes the simulation clock.</text></svg>

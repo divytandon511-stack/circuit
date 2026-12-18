@@ -1,4 +1,6 @@
-# Circuit
+# Circuit · Distributed systems simulator
+
+[Open the studio](https://circuit-system-studio.onrender.com/#studio) · [Watch the 72-second demo](https://divytandon.tech/project-circuit.html#demo) · [Case study](https://divytandon.tech/project-circuit.html) · [Engineering notes](docs/ENGINEERING.md)
 
 A browser-based lab for experimenting with queues, routing and infrastructure failures. Draw a system, run a reproducible workload, then change one assumption and compare the results.
 
@@ -32,27 +34,41 @@ The default 30-second wave, seed 42, gives these simulated outcomes.
 | Two API servers | 10,671 | 10,671 | 0 | 35.5 ms |
 | API 02 offline | 10,671 | 7,600 | 3,071 | 430.6 ms |
 
+## Architecture and performance
+
+![Circuit architecture](docs/architecture.svg)
+
+In a six-node Chrome benchmark on an Apple M4, the simulator processed **200,000 virtual requests in a median 268 ms** across five measured runs. See [conditions, raw data and complexity](docs/ENGINEERING.md) and the [interview guide](docs/INTERVIEW.md).
+
+![Simulation flow](docs/simulation.svg)
+
 ## Run locally
 
 Use Node.js 24 or 26 and npm. Chrome is needed for browser tests.
 
 ```sh
 npm ci
+npx playwright install firefox webkit
 npm run dev
 ```
 
 | Command | Purpose |
 | --- | --- |
 | npm test | Run deterministic model tests |
-| npm run browser | Exercise the editor and persistence in Chrome |
+| npm run browser | Exercise Chrome, Firefox and WebKit, with automated accessibility checks in Chrome |
+| npm run benchmark | Reproduce the simulation timing experiment |
 | npm run build | Type-check and generate static assets in dist |
 | npm run portable | Also package Circuit Studio.html for offline use |
 
 The app needs no API keys or hosted backend. Each browser keeps one autosaved workspace and named snapshots in local storage. Use project JSON for durable copies or device transfers. Local file storage behavior varies by browser. Reports include the full project, aggregate metrics and optional baseline.
 
+## Sharing
+
+Choose **Share** to create an editable copy in a compressed URL fragment. Anyone with the link can read your project labels. Use **Save snapshot** to keep edits to a shared copy, or export a JSON project for large designs.
+
 ## Controls
 
-Drag a component from the left rail or click to add it. Connect output ports on the right to inputs on the left. Select a wire to remove it. Use the canvas toolbar for automatic layout and zoom. Undo and redo use Cmd/Ctrl Z and Shift Cmd/Ctrl Z. The project menu contains templates, snapshots and import.
+Drag a component from the left rail or click to add it. Connect output ports on the right to inputs on the left. Select a wire to remove it. Keyboard users can use Components & links in the inspector. Use the canvas toolbar for automatic layout and zoom. Undo and redo use Cmd/Ctrl Z and Shift Cmd/Ctrl Z. The project menu contains templates, snapshots and import.
 
 Edits start a fresh computation. Run replays the calculated time series. Scrub to inspect a second, change playback speed or reset to see full-run aggregates. Pin a complete run in memory for comparison. Export before closing to preserve the comparison.
 
