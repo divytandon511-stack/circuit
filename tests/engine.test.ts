@@ -186,3 +186,24 @@ test("limits and simultaneous failures", () => {
   p.seconds++;
   assert.throws(() => validate(p));
 });
+
+import { readFileSync } from "node:fs";
+import { experiment } from "../src/experiment.ts";
+test("Field test reproduces all published predictions", () => {
+  const data = JSON.parse(
+    readFileSync(new URL("../src/measurements.json", import.meta.url), "utf8"),
+  );
+  assert.equal(data.rows.length, 4);
+  for (const [index, row] of data.rows.entries()) {
+    const project = experiment(index, data.service);
+    assert.equal(project.name, row.name);
+    assert.equal(project.rate * project.seconds, row.offered);
+    const result = simulate(project);
+    assert.deepEqual({ p95: result.p95, rejected: result.rejected }, row.model);
+    assert.equal(row.trials.length, 3);
+    for (const trial of row.trials)
+      assert.ok(
+        trial.p95 > 0 && trial.rejected >= 0 && trial.rejected < row.offered,
+      );
+  }
+});

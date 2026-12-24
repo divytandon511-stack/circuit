@@ -8,7 +8,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "portable": "npm run build && node scripts/portable.mjs",
     "browser": "playwright test",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "validate:local": "bash scripts/validate-local.sh"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -23,6 +24,7 @@
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "pg": "^8.23.1",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.4"

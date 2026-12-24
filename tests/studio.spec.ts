@@ -172,3 +172,28 @@ test("keyboard links, focus return and responsive layouts", async ({
     ).toBeLessThanOrEqual(width);
   }
 });
+test("field trials preserve measured outcomes and isolate studio edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Field test", exact: true }).click();
+  const table = page.locator("tbody");
+  await expect(table.locator("tr")).toHaveCount(3);
+  const original = await table.textContent();
+  const slider = page.getByLabel("Service time");
+  await slider.fill("30");
+  await expect(page.locator(".evidence label")).toContainText("30 ms");
+  expect(await table.textContent()).toBe(original);
+  await page.getByText("Explore in studio").click();
+  await expect(page.locator("header .primary")).toBeEnabled();
+  await expect(page.locator(".block")).toHaveCount(2);
+  await expect(page.locator(".block").last()).toContainText("30 ms");
+  expect(
+    await page.evaluate(() => localStorage.getItem("circuit-v1")),
+  ).toBeNull();
+  await page.getByText("← Field test").click();
+  await page.getByRole("button", { name: /Second connection/ }).click();
+  await expect(page.locator(".comparison")).toContainText(
+    "2 active connections",
+  );
+});

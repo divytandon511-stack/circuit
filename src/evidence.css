@@ -1,0 +1,207 @@
+.evidence {
+  display: block;
+  width: min(1020px, 90vw);
+  margin: auto;
+  padding-bottom: 72px;
+}
+.evidence nav,
+.evidence a,
+.evidence h2,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.evidence a {
+  color: var(--mint);
+  font-weight: 700;
+  width: fit-content;
+  padding: 10px 0;
+}
+.evidence nav {
+  justify-content: space-between;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 54px;
+}
+.evidence h1 {
+  font-size: clamp(38px, 5.6vw, 74px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  margin: 22px 0;
+}
+.evidence p {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #b2bfce;
+  max-width: 730px;
+}
+.presets,
+.comparison {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 32px 0 12px;
+}
+.presets button {
+  align-items: start;
+  flex-direction: column;
+  background: #171d29;
+  border: 1px solid #303947;
+  padding: 18px;
+  font-size: 16px;
+}
+.presets small,
+.legend,
+.evidence h2 small {
+  font: 12px var(--mono);
+}
+.presets [aria-pressed="true"] {
+  background: #14312e;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.comparison {
+  grid-template-columns: 1.7fr 1fr;
+  margin: 0 0 38px;
+}
+.comparison section {
+  background: #151e2a;
+  border: 1px solid #344254;
+  border-radius: 14px;
+  padding: 26px;
+}
+.comparison p {
+  font-size: 14px;
+}
+.evidence h2 {
+  font-size: 21px;
+  margin-top: 30px;
+  justify-content: space-between;
+}
+.comparison button {
+  border: 1px solid #435364;
+  margin-bottom: 8px;
+}
+.comparison label {
+  margin-top: 23px;
+}
+.legend {
+  gap: 22px;
+  color: #75f3d1;
+}
+.legend b:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  margin-right: 8px;
+}
+.legend b + b {
+  color: #bcacff;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.bar div {
+  background: #293444;
+  height: 14px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: #75f3d1;
+  transition: width 0.25s;
+}
+.bar + .bar span {
+  background: #bcacff;
+}
+.bar strong {
+  font: 15px var(--mono);
+  text-align: right;
+  letter-spacing: 0;
+}
+.evidence .trial {
+  overflow: auto;
+}
+.evidence table {
+  font-size: 14px;
+}
+@media (max-width: 780px) {
+  .presets {
+    grid-template-columns: 1fr 1fr;
+  }
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+  .comparison section {
+    padding: 15px;
+  }
+  .presets button {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .evidence h2 {
+    font-size: 17px;
+  }
+  .legend {
+    gap: 8px;
+  }
+  .evidence table {
+    font-size: 11px;
+  }
+}
+.home a.research {
+  background: linear-gradient(120deg, #15232f, #13242d);
+  border: 1px solid #324455;
+  border-radius: 18px;
+  padding: clamp(18px, 3vw, 38px);
+  justify-content: space-between;
+  margin-bottom: 50px;
+}
+.research h2 {
+  font-size: clamp(23px, 2.6vw, 36px);
+  letter-spacing: -0.04em;
+  margin: 15px 0 5px;
+}
+.home .research p {
+  margin: 0;
+  font-size: 16px;
+  max-width: none;
+}
+.research svg {
+  color: var(--mint);
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+.home a.research:hover {
+  border-color: #72f3d1;
+}
+@media (max-width: 480px) {
+  .home nav {
+    gap: 9px;
+    font-size: 11px;
+  }
+  .home nav b {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .home nav a {
+    gap: 2px;
+  }
+  .home nav span {
+    flex: 0;
+  }
+  .home nav {
+    justify-content: space-between;
+  }
+}

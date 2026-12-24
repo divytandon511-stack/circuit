@@ -1,3 +1,5 @@
+import { Evidence } from "./Evidence";
+import { experiment } from "./experiment";
 import { Share, Shared } from "./Shared";
 import { clean } from "./share";
 import { Share2 } from "lucide-react";
@@ -255,7 +257,15 @@ function metrics(r: Result, p: Project) {
     Math.max(...Object.values(r.stats).map((s) => s.peak)),
   ];
 }
-function Studio({ lab = -1, shared }: { lab?: number; shared?: Project }) {
+function Studio({
+  lab = -1,
+  shared,
+  field = false,
+}: {
+  lab?: number;
+  shared?: Project;
+  field?: boolean;
+}) {
   const previousFocus = useRef<HTMLElement | null>(null);
   const [p, set] = useState(
       () => shared ?? (lab >= 0 ? labProject(lab) : load()),
@@ -484,7 +494,9 @@ function Studio({ lab = -1, shared }: { lab?: number; shared?: Project }) {
             <>
               <Check />{" "}
               {shared
-                ? "Shared copy"
+                ? field
+                  ? "Field test"
+                  : "Shared copy"
                 : lab >= 0
                   ? "Practice mode"
                   : "Saved locally"}
@@ -653,9 +665,9 @@ function Studio({ lab = -1, shared }: { lab?: number; shared?: Project }) {
               {shared && (
                 <a
                   style={{ pointerEvents: "auto", color: "var(--mint)" }}
-                  href="#studio"
+                  href={field ? "#evidence" : "#studio"}
                 >
-                  Shared copy · exit ↗
+                  {field ? "← Field test" : "Shared copy · exit ↗"}
                 </a>
               )}
             </div>
@@ -1342,6 +1354,14 @@ function App() {
     else window.scrollTo(0, 0);
   }, [page]);
   const lab = /^#lab[012]$/.test(page) ? Number(page.slice(-1)) : -1;
+  if (page === "#evidence") return <Evidence />;
+  const match = /^#experiment([0-3])-([1-3]\d|40)$/.exec(page);
+  if (match)
+    return (
+      <ReactFlowProvider key={page}>
+        <Studio field shared={experiment(+match[1], +match[2])} />
+      </ReactFlowProvider>
+    );
   if (page.startsWith("#v1="))
     return (
       <Shared

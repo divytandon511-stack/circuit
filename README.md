@@ -6,6 +6,14 @@ A browser-based lab for experimenting with queues, routing and infrastructure fa
 
 ![Circuit simulation studio displaying a catalog workload](docs/studio.png)
 
+## [Field test with PostgreSQL](https://circuit-system-studio.onrender.com/#evidence)
+
+How closely does the simulation match an actual queue? At 70 requests per second with one database connection, Circuit predicted 115 rejections out of 350. A local HTTP service rejected 109 in the median trial. Allowing two concurrent queries eliminated rejections in all three runs.
+
+Change the model’s service time, inspect the recorded trials, or open the same workload in an isolated studio. [Method and reproduction instructions](docs/ENGINEERING.md#postgresql-field-test) · [Trial data](src/measurements.json)
+
+![Circuit comparing simulated and measured overload](docs/field-test.png)
+
 ## Guided labs
 
 ![Interactive failure experiment](docs/home.png)

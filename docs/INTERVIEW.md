@@ -30,3 +30,7 @@ I built Circuit to answer a question I kept running into while designing backend
 - Built a browser-based discrete-event simulator with a binary-heap scheduler, bounded queues, LRU caching, replica lag and request-level diagnostics.
 - Simulated 200,000 virtual requests in a median 268 ms across five Chrome runs on an Apple M4 using a six-node workload.
 - Implemented compressed, editable architecture links and automated cross-browser tests for failover experiments, project persistence and sharing.
+
+## Demonstrate a prediction
+
+Open Field test and ask what will happen if 70 requests arrive each second while one query takes 22 ms. Compare the predicted 115 rejects with the observed 108–111. Change the service time to show how rounding affects the prediction, then reset and select Second connection. Explain why doubling concurrency helped for a sleeping query and why a CPU-bound query would need a separate experiment.

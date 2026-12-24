@@ -41,6 +41,7 @@ export function Landing() {
           Circuit
         </b>
         <span />
+        <a href="#evidence">Field test</a>
         <a href="#labs">Challenges</a>
         <a href="#studio">
           Studio <ArrowUpRight size={16} />
@@ -152,6 +153,14 @@ export function Landing() {
           </button>
         </section>
       </div>
+      <a className="research" href="#evidence">
+        <div>
+          <div className="eyeline">MODEL VS. POSTGRESQL</div>
+          <h2>What changes when the database is real?</h2>
+          <p>Explore 12 measured trials and adjust the model’s assumptions.</p>
+        </div>
+        <ArrowUpRight />
+      </a>
       <section className="courses" id="courses">
         <div className="eyeline">GUIDED CHALLENGES / 03</div>
         <h2>What would you change?</h2>

@@ -44,3 +44,20 @@ The largest frame interval observed was 17 ms across the five batches. This is a
 ## Sharing and safety
 
 Share encodes a validated project into the fragment of a URL using gzip and URL-safe Base64. Compression is reversible. Anyone with the link can inspect all labels, so use fictional data. The fragment excludes run reports and local snapshots. Inputs are bounded before and during decompression. A shared design opens as a separate copy. Save a snapshot to retain edits. Export JSON for larger designs.
+
+## PostgreSQL field test
+
+Run `npm ci` then `npm run validate:local` as a non-root user with Bash, Node 24.12+ and PostgreSQL tools (`initdb`, `pg_ctl`) on PATH. Allow about 65 seconds. This replaces `src/measurements.json` with your machine's results. Run `npm test` to check the published predictions against the engine. The browser reads the captured results and runs only the simulation.
+
+The harness starts a temporary PostgreSQL cluster on a private Unix socket, creates 256 synthetic catalog entries and serves indexed reads over loopback HTTP. Each query includes a controlled 20 ms sleep. We warmed both connections and rounded the median of 40 isolated query times to 22 ms for the model. Each five-second workload ran three times in rotating order with eight FIFO waiting places. A full queue returns HTTP 503. The temporary cluster is stopped and removed on exit.
+
+| Requests/s | Concurrent queries | Offered | Predicted p95 | Observed p95 | Predicted rejects | Observed rejects |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 | 1 | 125 | 22 ms | 22.7 ms | 0 | 0 |
+| 45 | 1 | 225 | 22 ms | 22.7 ms | 0 | 0 |
+| 70 | 1 | 350 | 197.4 ms | 193.9 ms | 115 | 109 |
+| 70 | 2 | 350 | 22 ms | 22.1 ms | 0 | 0 |
+
+Each observed column uses its own median across trials. Latency covers successful requests from HTTP dispatch to response completion. Dispatch timing error is recorded separately. With one connection, the model can start about 45 queries per second. At 70 arrivals per second, even a fraction of a millisecond of service-time rounding accumulates across a busy five-second run. Real dispatch timing and query durations vary too.
+
+These results test queue saturation under a controlled delay. The HTTP client and server share a Node event loop on an Apple M4 with PostgreSQL 17.11. Network distance, lock contention, variable query costs and multi-service failure behavior remain outside this experiment. Do not use these rates to size a production database.
